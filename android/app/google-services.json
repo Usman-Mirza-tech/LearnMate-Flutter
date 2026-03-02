@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "821713751952",
+    "project_id": "learn-mate-c3af7",
+    "storage_bucket": "learn-mate-c3af7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:821713751952:android:1075b7403f0ab55a1c2d15",
+        "android_client_info": {
+          "package_name": "com.app.developlogix.insurancehero"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzH8JzY9lLYBvfmfoYNtNHYI6zVvL_SB8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -35,11 +35,10 @@ Future<void> performSignUp({
   required Box box,
   File? img,
 }) async {
-
   print('🔴🔴🔴🔴🔴🔴🔴Sign Up called');
- try{
+  try {
     print('🔴🔴🔴🔴🔴🔴🔴photo url uploaded');
-   await auth.createUserWithEmailAndPassword(email: email, password: password);
+    await auth.createUserWithEmailAndPassword(email: email, password: password);
     print('🔴🔴🔴🔴🔴🔴🔴User created');
     String photoUrl = '';
     if (img != null) {
@@ -54,16 +53,15 @@ Future<void> performSignUp({
       profileUrl: photoUrl,
     );
     print('🔴🔴🔴🔴🔴🔴🔴🔴Added user data');
-  await  toHive(box, context);
+    await toHive(box, context);
     print('🔴🔴🔴🔴🔴🔴🔴🔴to Hive Called');
-  }  on FirebaseAuthException catch  (e) {
+  } on FirebaseAuthException catch (e) {
     loadingController.isLoading.value = false;
     print('🔴🔴🔴🔴🔴🔴🔴🔴 error message ${e.message}');
     toastMessage(e.message ?? '');
     print('Failed with error code: ${e.code}');
-print(e.message);
-}
-
+    print(e.message);
+  }
 }
 
 Future<void> performSigIn(
@@ -71,24 +69,21 @@ Future<void> performSigIn(
     required String password,
     required BuildContext context,
     required Box boxs}) async {
-  try{
+  try {
     await auth.signInWithEmailAndPassword(email: email, password: password);
     await toHive(boxs, context);
-  } on FirebaseAuthException catch  (e) {
+  } on FirebaseAuthException catch (e) {
     loadingController.isLoading.value = false;
     print('🔴🔴🔴🔴🔴🔴🔴🔴 error message ${e.message}');
     toastMessage(e.message ?? '');
     print('Failed with error code: ${e.code}');
     print(e.message);
   }
-
-
 }
 
 Future resetPassword({required String email}) async {
-  await auth.sendPasswordResetEmail(email: email).then((value) =>
-      Fluttertoast.showToast(msg: "")
-          .then((value) => Get.back()));
+  await auth.sendPasswordResetEmail(email: email).then(
+      (value) => Fluttertoast.showToast(msg: "").then((value) => Get.back()));
 }
 
 toHive(Box box, BuildContext context) async {
@@ -103,6 +98,151 @@ toHive(Box box, BuildContext context) async {
       .then((value) {
     pushNewScreen(context, screen: HomeView(), withNavBar: false);
   });
+}
+
+// Teacher Authentication Functions
+Future<void> performTeacherSignUp({
+  required String email,
+  required String password,
+  required BuildContext context,
+  required String firstName,
+  required String lastName,
+  required String phone,
+  required String subject,
+  required Box box,
+}) async {
+  try {
+    await auth.createUserWithEmailAndPassword(email: email, password: password);
+
+    await addTeacherData(
+      email: email,
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+      subject: subject,
+    );
+
+    await toHiveTeacher(box, context);
+  } on FirebaseAuthException catch (e) {
+    loadingController.isLoading.value = false;
+    print('🔴 Teacher signup error: ${e.message}');
+    toastMessage(e.message ?? 'Teacher registration failed');
+    print('Failed with error code: ${e.code}');
+  }
+}
+
+Future<void> performTeacherSignIn({
+  required String email,
+  required String password,
+  required BuildContext context,
+  required Box boxs,
+}) async {
+  try {
+    await auth.signInWithEmailAndPassword(email: email, password: password);
+    await toHiveTeacher(boxs, context);
+  } on FirebaseAuthException catch (e) {
+    loadingController.isLoading.value = false;
+    print('🔴 Teacher signin error: ${e.message}');
+    toastMessage(e.message ?? 'Teacher login failed');
+    print('Failed with error code: ${e.code}');
+  }
+}
+
+Future<void> addTeacherData({
+  required String email,
+  required String firstName,
+  required String lastName,
+  required String phone,
+  required String subject,
+}) async {
+  String uid = auth.currentUser!.uid;
+  String fullName = "$firstName $lastName";
+  DateTime now = DateTime.now();
+  String joinedDate = "${now.day}/${now.month}/${now.year}";
+
+  await firebaseFirestore.collection("teachers").doc(uid).set({
+    'uid': uid,
+    'email': email,
+    'firstName': firstName,
+    'lastName': lastName,
+    'fullName': fullName,
+    'phone': phone,
+    'subject': subject,
+    'joinedDate': joinedDate,
+    'createdQuizzes': [],
+    'isSocialUser': false,
+  });
+}
+
+Future<void> toHiveTeacher(Box box, BuildContext context) async {
+  try {
+    String uid = auth.currentUser?.uid ?? "";
+
+    if (uid.isEmpty) {
+      print('🔴 toHiveTeacher: No authenticated user found');
+      toastMessage('Authentication error: Please login again');
+      loadingController.isLoading.value = false;
+      return;
+    }
+
+    // Retry logic to wait for Firestore to be updated
+    DocumentSnapshot? snap;
+    int attempts = 0;
+    const maxAttempts = 5;
+
+    while (attempts < maxAttempts) {
+      snap = await firebaseFirestore.collection("teachers").doc(uid).get();
+      if (snap.exists) {
+        break;
+      }
+      attempts++;
+      print(
+          '🟡 toHiveTeacher: Attempt $attempts - Document not ready, retrying...');
+      await Future.delayed(Duration(milliseconds: 500));
+    }
+
+    if (!snap!.exists) {
+      print(
+          '🔴 toHiveTeacher: Teacher document not found after $maxAttempts attempts for uid: $uid');
+      toastMessage('Teacher profile not found. Please try again.');
+      loadingController.isLoading.value = false;
+      return;
+    }
+
+    var data = snap.data() as Map<String, dynamic>?;
+
+    if (data == null) {
+      print('🔴 toHiveTeacher: Document exists but data is null');
+      toastMessage('Invalid teacher profile data');
+      loadingController.isLoading.value = false;
+      return;
+    }
+
+    // Verify that uid is present in the data
+    if (!data.containsKey('uid') ||
+        data['uid'] == null ||
+        data['uid'].toString().isEmpty) {
+      print(
+          '🔴 toHiveTeacher: uid field is missing or empty from teacher document');
+      data['uid'] = uid; // Fallback: use the uid from auth if missing
+    }
+
+    await box.put("teacher", data);
+    print(
+        '✅ toHiveTeacher: Teacher data saved to Hive successfully. UID: ${data['uid']}');
+    loadingController.isLoading.value = false;
+
+    // Navigate to teacher home
+    try {
+      Navigator.of(context).pushReplacementNamed('/teacher-home/');
+    } catch (navE) {
+      print('⚠️ Navigation error: $navE');
+    }
+  } catch (e) {
+    print('🔴 toHiveTeacher Exception: $e');
+    toastMessage('Error loading teacher profile: ${e.toString()}');
+    loadingController.isLoading.value = false;
+  }
 }
 
 // Future<UserCredential> signInWithGoogle() async {

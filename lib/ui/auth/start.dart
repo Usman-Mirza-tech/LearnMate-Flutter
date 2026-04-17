@@ -4,6 +4,7 @@ import 'package:insurancehero/constants/gaps.dart';
 import 'package:insurancehero/ui/auth/signup.dart';
 import 'package:insurancehero/widgets/full_width_button.dart';
 import 'login.dart';
+import 'user_type_selector.dart';
 
 class StartView extends StatefulWidget {
   const StartView({super.key});
@@ -69,7 +70,7 @@ class _StartViewState extends State<StartView> {
                       onTap: () {
                         Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const SignupView())
+                            MaterialPageRoute(builder: (context) => const UserTypeSelector())
                         );
                       }),
                   const SizedBox(
@@ -83,7 +84,7 @@ class _StartViewState extends State<StartView> {
                       onTap: () {
                         Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const LoginView())
+                            MaterialPageRoute(builder: (context) => const UserTypeSelector(isLogin: true,))
                         );
                       }),
                   verticalGap(50)

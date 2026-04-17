@@ -13,13 +13,17 @@ import 'package:insurancehero/ui/auth/start.dart';
 import 'package:insurancehero/ui/bottom_nav.dart';
 import 'package:insurancehero/ui/profile/profile.dart';
 import 'package:insurancehero/ui/profile/settings.dart';
+import 'package:insurancehero/ui/teacher/teacher_home.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'categories.dart';
 import 'controller/user_controller.dart';
 import 'history.dart';
 import 'models/user_model.dart';
+import 'models/teacher_model.dart';
 import 'ui/auth/login.dart';
+import 'ui/auth/teacher_login.dart';
+import 'ui/auth/teacher_signup.dart';
 
 late Box user;
 
@@ -34,6 +38,7 @@ void main() async {
   await Hive.initFlutter(directory.path);
 
   Hive.registerAdapter(UserModelAdapter());
+  Hive.registerAdapter(TeacherModelAdapter());
 
   try {
     await Firebase.initializeApp(
@@ -74,7 +79,10 @@ class MyApp extends StatelessWidget {
         profileRoute: (context) => const ProfileView(),
         settingsRoute: (context) => const SettingsView(),
         categoriesRoute: (context) => const CategoriesView(),
-        rankingRoute: (context) => const RankingView()
+        rankingRoute: (context) => const RankingView(),
+        teacherLoginRoute: (context) => const TeacherLoginView(),
+        teacherSignupRoute: (context) => const TeacherSignupView(),
+        teacherHomeRoute: (context) => const TeacherHomeView(),
       },
       home: userController.userModel.value.uid == null ? Splash() : HomeView(),
     );

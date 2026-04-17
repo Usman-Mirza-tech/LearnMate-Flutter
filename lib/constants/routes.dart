@@ -9,3 +9,6 @@ const settingsRoute = '/settings-view/';
 const categoriesRoute = '/categories-view/';
 const termsRoute = '/terms-view/';
 const rankingRoute = '/ranking-view/';
+const teacherLoginRoute = '/teacher-login/';
+const teacherSignupRoute = '/teacher-signup/';
+const teacherHomeRoute = '/teacher-home/';

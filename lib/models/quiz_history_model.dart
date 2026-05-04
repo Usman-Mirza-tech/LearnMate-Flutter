@@ -9,21 +9,29 @@ class QuizHistoryModel {
   String? uid;
   String? img;
   String? level;
+  DateTime? createdAt;
 
-
-  QuizHistoryModel(
-      {
-        this.img,
-        this.level,
-        this.type,
-        this.time,
-        this.correctAns,
-        this.day,
-        this.totalQuestions,
-        this.uid
-      });
+  QuizHistoryModel({
+    this.img,
+    this.level,
+    this.type,
+    this.time,
+    this.correctAns,
+    this.day,
+    this.totalQuestions,
+    this.uid,
+    this.createdAt,
+  });
 
   factory QuizHistoryModel.fromMap(Map<String, dynamic> map) {
+    DateTime? createdAt;
+    final rawCreatedAt = map['createdAt'];
+    if (rawCreatedAt is Timestamp) {
+      createdAt = rawCreatedAt.toDate();
+    } else if (rawCreatedAt is DateTime) {
+      createdAt = rawCreatedAt;
+    }
+
     return QuizHistoryModel(
       type: map['type'] as String,
       day: map['day'] as String,
@@ -33,6 +41,7 @@ class QuizHistoryModel {
       uid: map['uid'] as String,
       img: map['img'] as String,
       level: map['level'] ?? "",
+      createdAt: createdAt,
     );
   }
 
@@ -46,6 +55,7 @@ class QuizHistoryModel {
       'uid': uid,
       'level': level,
       'img': img,
+      'createdAt': createdAt,
     };
   }
 }

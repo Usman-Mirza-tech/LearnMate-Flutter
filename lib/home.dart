@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:insurancehero/constants/gaps.dart';
-import 'package:insurancehero/history.dart';
 import 'package:insurancehero/models/paper_model.dart';
 import 'package:insurancehero/question.dart';
 import 'package:insurancehero/services/firebase/quizz_service.dart';
 import 'package:insurancehero/services/recommendation/quiz_recommendation_service.dart';
 import 'package:insurancehero/utils/colors.dart';
-import 'package:insurancehero/utils/firebase_instances.dart';
 import 'package:insurancehero/utils/toast_message.dart';
 import 'main.dart';
 import 'models/question_model.dart';
@@ -168,11 +166,9 @@ class _HomeState extends State<Home> {
 
                   // Tab 2: Recommended
                   Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const SizedBox(
-                        height: 20,
-                      ),
+                      const SizedBox(height: 20),
+                      
                       if (_isLoadingRecommendations)
                         const Expanded(
                           child: Center(
@@ -209,23 +205,20 @@ class _HomeState extends State<Home> {
 
                             return Expanded(
                               child: ListView.builder(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
                                 itemCount: visibleRecommendations.length,
                                 itemBuilder: (context, index) {
                                   final paper = visibleRecommendations[index];
-                                  return ListTile(
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(vertical: 2),
-                                    dense: true,
-                                    minLeadingWidth: 70,
-                                    leading: SizedBox(
-                                      width: 70,
-                                      child: crownIcon(
-                                        borderColor: lightGreenColor,
-                                        img: 'green-crown',
-                                        label: paper.subject ?? '',
-                                        size: 32,
-                                        labelFontSize: 10,
-                                        labelGap: 2,
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    child: Card(
+                                      elevation: 4,
+                                      shadowColor: lightGreenColor.withOpacity(0.3),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(12),
                                         onTap: () {
                                           Navigator.of(context).push(
                                             MaterialPageRoute(
@@ -235,38 +228,116 @@ class _HomeState extends State<Home> {
                                             ),
                                           );
                                         },
-                                      ),
-                                    ),
-                                    title: Text(
-                                      paper.title ?? 'Quiz',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: 'Calibri',
-                                        fontSize: 16,
-                                        color: Color(0xff000000),
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      'Lesson ${paper.lessonNo ?? ''}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: 'Calibri',
-                                        fontSize: 14,
-                                        color: Color(0xff7a7a7a),
-                                      ),
-                                    ),
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (context) => QuestionView(
-                                            paper: paper,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(16),
+                                          child: Row(
+                                            children: [
+                                              // Subject Icon
+                                              Container(
+                                                width: 50,
+                                                height: 50,
+                                                decoration: BoxDecoration(
+                                                  color: lightGreenColor.withOpacity(0.1),
+                                                  borderRadius: BorderRadius.circular(10),
+                                                  border: Border.all(
+                                                    color: lightGreenColor,
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.school,
+                                                  color: Color(0xff89e100),
+                                                  size: 24,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 16),
+                                              // Content
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      paper.title ?? 'Quiz',
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontFamily: 'Calibri',
+                                                        fontSize: 16,
+                                                        fontWeight: FontWeight.w600,
+                                                        color: Color(0xff000000),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      '${paper.subject ?? 'Subject'} • Lesson ${paper.lessonNo ?? ''}',
+                                                      style: const TextStyle(
+                                                        fontFamily: 'Calibri',
+                                                        fontSize: 14,
+                                                        color: Color(0xff7a7a7a),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    Row(
+                                                      children: [
+                                                        Icon(
+                                                          Icons.question_answer,
+                                                          size: 16,
+                                                          color: lightGreenColor,
+                                                        ),
+                                                        const SizedBox(width: 4),
+                                                        Text(
+                                                          '${paper.questions?.length ?? 0} questions',
+                                                          style: const TextStyle(
+                                                            fontFamily: 'Calibri',
+                                                            fontSize: 12,
+                                                            color: Color(0xff7a7a7a),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 16),
+                                                        Icon(
+                                                          Icons.access_time,
+                                                          size: 16,
+                                                          color: lightGreenColor,
+                                                        ),
+                                                        const SizedBox(width: 4),
+                                                        Text(
+                                                          '${paper.time ?? 30} min',
+                                                          style: const TextStyle(
+                                                            fontFamily: 'Calibri',
+                                                            fontSize: 12,
+                                                            color: Color(0xff7a7a7a),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              // Action Button
+                                              Container(
+                                                width: 60,
+                                                height: 36,
+                                                decoration: BoxDecoration(
+                                                  color: lightGreenColor,
+                                                  borderRadius: BorderRadius.circular(18),
+                                                ),
+                                                child: const Center(
+                                                  child: Text(
+                                                    'Start',
+                                                    style: TextStyle(
+                                                      fontFamily: 'Calibri',
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      );
-                                    },
+                                      ),
+                                    ),
                                   );
                                 },
                               ),

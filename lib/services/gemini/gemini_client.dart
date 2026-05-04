@@ -8,13 +8,14 @@ class GeminiClient {
   final String model;
 
   const GeminiClient({
-    this.apiKey = 'YOUR_GEMINI_API_KEY',
+    this.apiKey = 'AIzaSyCPsqkuVB_krfRO49oNP-coWl8lGeOSXRM',
     this.model = 'gemini-1.5-flash',
   });
 
   Future<List<RecommendedQuiz>> getRecommendedQuizzes({
     required List<QuizSummaryForGemini> quizzes,
     required List<UserQuizInteractionForGemini> userHistory,
+    required List<List<UserQuizInteractionForGemini>> otherUsersHistories,
   }) async {
     if (apiKey.isEmpty) {
       return [];
@@ -30,17 +31,24 @@ class GeminiClient {
 
     final promptText = StringBuffer()
       ..writeln(
-          'You are a recommendation engine that suggests quizzes using collaborative-filtering-style logic.')
+          'You are a recommendation engine that suggests quizzes using collaborative filtering.')
       ..writeln(
-          'You receive a list of candidate quizzes and a list of this user\\\'s past quiz interactions.')
+          'Collaborative filtering means finding users similar to the current user and recommending quizzes that similar users have taken and performed well on.')
       ..writeln(
-          'Use the patterns in the user history to rank the candidate quizzes from most to least relevant.')
+          'You receive a list of candidate quizzes, the current user\'s past quiz interactions, and histories from other users.')
+      ..writeln(
+          'Compare the current user\'s history with other users\' histories to find similar users (based on quiz types, levels, and scores).')
+      ..writeln(
+          'Then, rank the candidate quizzes from most to least relevant based on what similar users have done.')
       ..writeln()
       ..writeln('CANDIDATE_QUIZZES_JSON:')
       ..writeln(jsonEncode(quizPayload))
       ..writeln()
-      ..writeln('USER_HISTORY_JSON:')
+      ..writeln('CURRENT_USER_HISTORY_JSON:')
       ..writeln(jsonEncode(historyPayload))
+      ..writeln()
+      ..writeln('OTHER_USERS_HISTORIES_JSON:')
+      ..writeln(jsonEncode(otherUsersHistories.map((h) => h.map((i) => i.toJson()).toList()).toList()))
       ..writeln()
       ..writeln(
           'Return ONLY a JSON array of objects, ordered from best to worst, with this exact structure:')

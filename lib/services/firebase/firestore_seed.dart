@@ -567,7 +567,8 @@ class FirestoreSeed {
       'Correct Answers': '2',
       'uid': 'sampleUser1',
       'level': '1',
-      'img': ''
+      'img': '',
+      'createdAt': FieldValue.serverTimestamp(),
     });
   }
 

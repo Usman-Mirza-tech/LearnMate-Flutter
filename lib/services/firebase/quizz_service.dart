@@ -8,14 +8,46 @@ import '../../utils/firebase_instances.dart';
 
 class QuizService {
     Future<List<QuizHistoryModel>> myQuizz() async {
-    QuerySnapshot snap = await FirebaseFirestore.instance.collection("history").where("uid",isEqualTo: userController.userModel.value.uid).get();
+    QuerySnapshot snap = await FirebaseFirestore.instance
+        .collection("history")
+        .where("uid", isEqualTo: userController.userModel.value.uid)
+        .orderBy('createdAt', descending: true)
+        .get();
     List<QuizHistoryModel> myList = snap.docs
         .map((e) => QuizHistoryModel.fromMap(e.data() as Map<String, dynamic>))
         .toList();
-    print(myList.length.toString() + "my Quiz numbers are");
     return myList;
 
     // questions = _data;
+  }
+
+  Future<Map<String, dynamic>> getGlobalStats() async {
+    final snapshot = await FirebaseFirestore.instance.collection('history').get();
+    if (snapshot.docs.isEmpty) {
+      return {'averageAccuracy': 0.0, 'totalHistory': 0};
+    }
+
+    double totalAccuracy = 0.0;
+    int count = 0;
+
+    for (final doc in snapshot.docs) {
+      final data = doc.data();
+      final totalQuestions = int.tryParse('${data['totalQuestions']}') ?? 0;
+      final correctAns = int.tryParse(
+            '${data['Correct Answers'] ?? data['correctAns'] ?? 0}')
+          ?? 0;
+      if (totalQuestions > 0) {
+        totalAccuracy += (correctAns / totalQuestions) * 100;
+        count += 1;
+      }
+    }
+
+    final average = count > 0 ? totalAccuracy / count : 0.0;
+    return {'averageAccuracy': average, 'totalHistory': count};
+  }
+
+  String getCurrentUserUid() {
+    return userController.userModel.value.uid ?? '';
   }
 
   Future<List<PaperModel>> getPaper (String docId) async{
@@ -34,7 +66,6 @@ class QuizService {
         })
         .toList();
 
-    print(myList.length.toString() + "<<<total papers are");
     return myList;
   }
 
@@ -55,8 +86,7 @@ class QuizService {
 
 
 addQuizzInHistort(QuizHistoryModel quizHistoryModel) {
-  firebaseFirestore
-      .collection("history")
-      .add(quizHistoryModel.toMap())
-      .then((value) => print("Quiz added to the history"));
+  final data = quizHistoryModel.toMap();
+  data['createdAt'] = FieldValue.serverTimestamp();
+  firebaseFirestore.collection("history").add(data);
 }

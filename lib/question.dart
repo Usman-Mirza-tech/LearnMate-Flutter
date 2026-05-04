@@ -121,6 +121,7 @@ class _QuestionViewState extends State<QuestionView>
         img:
             "https://i.postimg.cc/rpvy0mGS/col-maths.png");
     addQuizzInHistort(quizHistoryModel);
+    _controller.pause(); // Stop the timer when quiz is completed
     setState(() {
       _questionIndex = 0;
       _totalScore = 0;
@@ -242,7 +243,7 @@ class _QuestionViewState extends State<QuestionView>
                               img:
                                   "https://i.postimg.cc/rpvy0mGS/col-maths.png");
                           addQuizzInHistort(quizHistoryModel);
-                          Navigator.pop(context);
+                          showsDialogue(); // Show completion dialogue when timer runs out
                         },
                         duration: widget.paper.time ?? 0,
                         initialDuration: 0,

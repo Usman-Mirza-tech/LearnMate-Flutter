@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:io' show Platform;
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:insurancehero/constants/gaps.dart';
@@ -17,8 +16,6 @@ import 'package:insurancehero/utils/toast_message.dart';
 import 'package:insurancehero/widgets/custom_text_field.dart';
 import 'package:insurancehero/widgets/full_width_button.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent-tab-view.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'package:the_apple_sign_in/the_apple_sign_in.dart';
 
 import '../../controller/user_controller.dart';
 import '../../main.dart';
@@ -295,29 +292,6 @@ class _LoginViewState extends State<LoginView> {
                     const SizedBox(
                       height: 20,
                     ),
-                    Offstage(
-                      offstage: !Platform.isIOS,
-                      child: SignInWithAppleButton(
-                        height: 50,
-                        onPressed: () async {
-                          // final appleProvider = AppleAuthProvider();
-                          // // await FirebaseAuth.instance.signInWithProvider(appleProvider);
-                          // final AuthorizationResult result = await TheAppleSignIn.performRequests([
-                          //   AppleIdRequest(requestedScopes: [Scope.email, Scope.fullName])
-                          // ]).onError((error, stackTrace) => toastMessage("error occured"));
-                          // print(result.status);
-
-                          final user = await AuthService().signInWithApple(
-                              scopes: [Scope.email, Scope.fullName]);
-                          print('uid: ${user.uid}');
-                          //   appleProvider signInWithApple();
-                          //   print(auth.currentUser?.uid ?? "");
-                        },
-                      ),
-                    ),
-                    SizedBox(
-                      height: 15,
-                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -444,79 +418,5 @@ class _LoginViewState extends State<LoginView> {
   }
 
   // void logIn() async {
-  //   final AuthorizationResult result = await TheAppleSignIn.performRequests([
-  //     AppleIdRequest(requestedScopes: [Scope.email, Scope.fullName])
-  //   ]);
-  //
-  //   switch (result.status) {
-  //     case AuthorizationStatus.authorized:
-  //
-  //     // Store user ID
-  //       await FlutterSecureStorage()
-  //           .write(key: "userId", value: result.credential.user);
-  //
-  //       // Navigate to secret page (shhh!)
-  //       Navigator.of(context).pushReplacement(MaterialPageRoute(
-  //           builder: (_) => AfterLoginPage(credential: result.credential)));
-  //       break;
-  //
-  //     case AuthorizationStatus.error:
-  //       print("Sign in failed: ${result.error.localizedDescription}");
-  //       setState(() {
-  //         errorMessage = "Sign in failed";
-  //       });
-  //       break;
-  //
-  //     case AuthorizationStatus.cancelled:
-  //       print('User cancelled');
-  //       break;
-  //   }
-  // }
 }
 
-class AuthService {
-  final _firebaseAuth = FirebaseAuth.instance;
-
-  Future<User> signInWithApple({List<Scope> scopes = const []}) async {
-    // 1. perform the sign-in request
-    final result = await TheAppleSignIn.performRequests(
-        [AppleIdRequest(requestedScopes: scopes)]);
-    // 2. check the result
-    switch (result.status) {
-      case AuthorizationStatus.authorized:
-        final appleIdCredential = result.credential!;
-        final oAuthProvider = OAuthProvider('apple.com');
-        final credential = oAuthProvider.credential(
-          idToken: String.fromCharCodes(appleIdCredential.identityToken!),
-          accessToken:
-              String.fromCharCodes(appleIdCredential.authorizationCode!),
-        );
-        final userCredential =
-            await _firebaseAuth.signInWithCredential(credential);
-        final firebaseUser = userCredential.user!;
-        if (scopes.contains(Scope.fullName)) {
-          final fullName = appleIdCredential.fullName;
-          if (fullName != null &&
-              fullName.givenName != null &&
-              fullName.familyName != null) {
-            final displayName = '${fullName.givenName} ${fullName.familyName}';
-            await firebaseUser.updateDisplayName(displayName);
-          }
-        }
-        return firebaseUser;
-      case AuthorizationStatus.error:
-        throw PlatformException(
-          code: 'ERROR_AUTHORIZATION_DENIED',
-          message: result.error.toString(),
-        );
-
-      case AuthorizationStatus.cancelled:
-        throw PlatformException(
-          code: 'ERROR_ABORTED_BY_USER',
-          message: 'Sign in aborted by user',
-        );
-      default:
-        throw UnimplementedError();
-    }
-  }
-}

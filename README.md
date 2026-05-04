@@ -2,6 +2,9 @@
 
 A new Flutter project.
 
+Flutter version: 3.10.0
+Dart version: 3.0.0
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

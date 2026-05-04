@@ -20,7 +20,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: '>=2.18.0 <3.0.0'
+  sdk: '>=3.0.0 <4.0.0'
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -33,57 +33,59 @@ dependencies:
     sdk: flutter
 
 
-  http: ^0.13.5
+  http: ^1.1.0
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   flutter_switch: ^0.3.2
   cupertino_icons: ^1.0.2
 #  adobe_xd: ^2.0.1
-  google_fonts: ^2.1.0
-  firebase_core: ^2.24.0
-  firebase_auth: ^4.10.0
-  cloud_firestore: ^4.13.0
-  persistent_bottom_nav_bar_v2:
-  google_sign_in:
-  webview_flutter: ^2.8.0
+  google_fonts: 
+  firebase_core: 
+  firebase_auth: 
+  cloud_firestore:
+  persistent_bottom_nav_bar_v2: 
+  google_sign_in: 
+  webview_flutter: ^4.5.0
 #  flutter_facebook_auth:
-  fluttertoast:
-  image_picker:
-  get:
-  uuid:
-  intl:
-  progress_border:
-  hive:
-  hive_flutter:
-  circular_countdown_timer:
-  sign_in_with_apple:
-  email_validator:
-  firebase_crashlytics:
-  the_apple_sign_in: ^1.1.1
+  fluttertoast: 
+  image_picker: ^1.0.5
+  get: ^4.6.5
+  uuid: ^4.5.3
+  intl: ^0.19.0
+  progress_border: ^0.1.5
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  circular_countdown_timer: 
+  # sign_in_with_apple:
+  email_validator: ^3.0.0
+  firebase_crashlytics: 
+  file_picker: 
+  # pdf: ^3.10.0
 
 
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  build_runner:
-  hive_generator:
-  flutter_launcher_icons: ^0.11.0
+  build_runner: 
+  hive_generator: ^2.0.1
+  flutter_lints: ^3.0.0
+  # flutter_launcher_icons: ^0.11.0
 
 
-flutter_icons:
-  android: true
-  ios: true
-    #  // image_path_android: "assets/images/launcher.png"
-  image_path: "assets/images/ll.png"
-  min_sdk_android: 21
+# flutter_icons:
+#   android: true
+#   ios: true
+#     #  // image_path_android: "assets/images/launcher.png"
+#   image_path: "assets/images/ll.png"
+#   min_sdk_android: 21
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^2.0.0
+  # flutter_lints: ^6.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

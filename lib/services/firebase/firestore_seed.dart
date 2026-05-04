@@ -12,193 +12,331 @@ class FirestoreSeed {
     });
   }
 
+  /// Add a new title to the titles collection if not already present
+  static Future<void> addTitleToCollection(String title) async {
+    try {
+      print('📝 FirestoreSeed: Adding title "$title" to collection');
+      final docRef = firebaseFirestore.collection('titles').doc(titlesDocId);
+
+      await docRef.update({
+        'titles': FieldValue.arrayUnion([title])
+      }).catchError((e) {
+        // If document doesn't exist, create it
+        if (e.toString().contains('NOT_FOUND')) {
+          return docRef.set({
+            'titles': [title]
+          });
+        }
+        throw e;
+      });
+
+      print('✅ FirestoreSeed: Title "$title" added successfully');
+    } catch (e) {
+      print('🔴 FirestoreSeed Error adding title: $e');
+    }
+  }
+
+  /// Add a new subject collection if it doesn't exist
+  static Future<void> ensureSubjectExists(String subject) async {
+    try {
+      print('📚 FirestoreSeed: Ensuring subject "$subject" exists');
+      final subjectDoc = firebaseFirestore.collection('subjects').doc(subject);
+
+      // Check if subject document exists, if not create empty doc reference
+      final snap = await subjectDoc.get();
+      if (!snap.exists) {
+        // Create a hidden metadata doc for the subject
+        await subjectDoc.set({
+          'title': subject,
+        });
+        print('✅ FirestoreSeed: Subject "$subject" created');
+      }
+    } catch (e) {
+      print('⚠️ FirestoreSeed Warning: ${e.toString()}');
+    }
+  }
+
+  /// Add a course (quiz) to Firestore from JSON data
+  /// Useful for both manual creation and PDF-uploaded quizzes
+  static Future<String> addCourseFromJSON({
+    required String subject,
+    required String teacherId,
+    required Map<String, dynamic> courseData,
+  }) async {
+    try {
+      print('📚 FirestoreSeed: Adding course from JSON');
+      print('📚 Subject: $subject, Teacher: $teacherId');
+
+      // Validate required fields
+      if (!courseData.containsKey('title') ||
+          courseData['title'].toString().isEmpty) {
+        throw Exception('Course title is required');
+      }
+
+      if (!courseData.containsKey('questions') ||
+          (courseData['questions'] as List).isEmpty) {
+        throw Exception('Course must have at least one question');
+      }
+
+      // Add title to titles collection
+      await addTitleToCollection(subject);
+
+      // Ensure subject exists
+      await ensureSubjectExists(subject);
+
+      // Prepare course document
+      DocumentReference courseDoc = await firebaseFirestore
+          .collection('subjects')
+          .doc(subject)
+          .collection('papers')
+          .add({
+        'title': courseData['title'] ?? 'Untitled Course',
+        'timer': courseData['timer'] ?? courseData['duration'] ?? 30,
+        'creatorId': teacherId,
+        'createdAt': FieldValue.serverTimestamp(),
+        'questions': courseData['questions'] ?? [],
+        'attemptedUsers': courseData['attemptedUsers'] ?? [],
+        'paperId': '', // Will be updated below
+        'uploadedFromFile': courseData['uploadedFromFile'] ?? false,
+        'fileMetadata': courseData['fileMetadata'],
+      });
+
+      // Update paperId to match document ID
+      await courseDoc.update({'paperId': courseDoc.id});
+
+      // Add quiz to teacher's createdQuizzes array
+      await firebaseFirestore.collection('teachers').doc(teacherId).update({
+        'createdQuizzes': FieldValue.arrayUnion([courseDoc.id])
+      }).catchError((e) {
+        print('⚠️ Could not update teacher quizzes: $e');
+      });
+
+      print(
+          '✅ FirestoreSeed: Course added successfully with ID: ${courseDoc.id}');
+      return courseDoc.id;
+    } catch (e) {
+      print('🔴 FirestoreSeed Error adding course: $e');
+      rethrow;
+    }
+  }
+
+  /// Batch add multiple courses from JSON array
+  static Future<List<String>> addCoursesFromJSON({
+    required String subject,
+    required String teacherId,
+    required List<Map<String, dynamic>> coursesData,
+  }) async {
+    try {
+      print('📚 FirestoreSeed: Batch adding ${coursesData.length} courses');
+      List<String> courseIds = [];
+
+      for (var course in coursesData) {
+        try {
+          String courseId = await addCourseFromJSON(
+            subject: subject,
+            teacherId: teacherId,
+            courseData: course,
+          );
+          courseIds.add(courseId);
+        } catch (e) {
+          print('⚠️ Failed to add course "${course['title']}": $e');
+        }
+      }
+
+      print(
+          '✅ FirestoreSeed: Batch added ${courseIds.length} courses successfully');
+      return courseIds;
+    } catch (e) {
+      print('🔴 FirestoreSeed Error batch adding courses: $e');
+      rethrow;
+    }
+  }
+
   /// Creates `subjects/{subject}/papers` with one sample paper per subject.
   static Future<void> seedSubjectsAndPapers() async {
     final Map<String, List<Map<String, dynamic>>> data = {
       'Mathematics': [
-      {
-    'title': 'Algebra Basics',
-    'timer': 60,
-    'lessonNo': '1',
-    'paperId': 'math_paper_1',
-    'attemptedUsers': [],
-    'questions': [
-      {
-        'question': 'What is 2 + 2?',
-        'A': '3',
-        'B': '4',
-        'C': '5',
-        'D': '6',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'What is 5 - 3?',
-        'A': '1',
-        'B': '2',
-        'C': '3',
-        'D': '4',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'What is 6 × 3?',
-        'A': '12',
-        'B': '15',
-        'C': '18',
-        'D': '21',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'What is 12 ÷ 4?',
-        'A': '2',
-        'B': '3',
-        'C': '4',
-        'D': '6',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'What is the value of x if x + 5 = 10?',
-        'A': '3',
-        'B': '4',
-        'C': '5',
-        'D': '6',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'Solve: 9 − 7 = ?',
-        'A': '1',
-        'B': '2',
-        'C': '3',
-        'D': '4',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'What is 7 × 8?',
-        'A': '54',
-        'B': '56',
-        'C': '58',
-        'D': '64',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'What is the square of 5?',
-        'A': '10',
-        'B': '20',
-        'C': '25',
-        'D': '30',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'If x = 3, what is 2x + 4?',
-        'A': '8',
-        'B': '9',
-        'C': '10',
-        'D': '11',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'What is 15 ÷ 3?',
-        'A': '3',
-        'B': '4',
-        'C': '5',
-        'D': '6',
-        'correctAns': 'C'
-      }
-    ]
-  }
-],
-
+        {
+          'title': 'Algebra Basics',
+          'timer': 60,
+          'lessonNo': '1',
+          'paperId': 'math_paper_1',
+          'attemptedUsers': [],
+          'questions': [
+            {
+              'question': 'What is 2 + 2?',
+              'A': '3',
+              'B': '4',
+              'C': '5',
+              'D': '6',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'What is 5 - 3?',
+              'A': '1',
+              'B': '2',
+              'C': '3',
+              'D': '4',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'What is 6 × 3?',
+              'A': '12',
+              'B': '15',
+              'C': '18',
+              'D': '21',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'What is 12 ÷ 4?',
+              'A': '2',
+              'B': '3',
+              'C': '4',
+              'D': '6',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'What is the value of x if x + 5 = 10?',
+              'A': '3',
+              'B': '4',
+              'C': '5',
+              'D': '6',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'Solve: 9 − 7 = ?',
+              'A': '1',
+              'B': '2',
+              'C': '3',
+              'D': '4',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'What is 7 × 8?',
+              'A': '54',
+              'B': '56',
+              'C': '58',
+              'D': '64',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'What is the square of 5?',
+              'A': '10',
+              'B': '20',
+              'C': '25',
+              'D': '30',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'If x = 3, what is 2x + 4?',
+              'A': '8',
+              'B': '9',
+              'C': '10',
+              'D': '11',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'What is 15 ÷ 3?',
+              'A': '3',
+              'B': '4',
+              'C': '5',
+              'D': '6',
+              'correctAns': 'C'
+            }
+          ]
+        }
+      ],
       'English': [
-      {
-    'title': 'Vocabulary I',
-    'timer': 60,
-    'lessonNo': '1',
-    'paperId': 'eng_paper_1',
-    'attemptedUsers': [],
-    'questions': [
-      {
-        'question': 'Choose synonym of "happy".',
-        'A': 'Sad',
-        'B': 'Angry',
-        'C': 'Joyful',
-        'D': 'Tired',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'Choose synonym of "big".',
-        'A': 'Small',
-        'B': 'Tiny',
-        'C': 'Large',
-        'D': 'Short',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'Choose synonym of "fast".',
-        'A': 'Quick',
-        'B': 'Slow',
-        'C': 'Late',
-        'D': 'Weak',
-        'correctAns': 'A'
-      },
-      {
-        'question': 'Choose antonym of "hot".',
-        'A': 'Warm',
-        'B': 'Cold',
-        'C': 'Boiling',
-        'D': 'Dry',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'Choose synonym of "easy".',
-        'A': 'Hard',
-        'B': 'Difficult',
-        'C': 'Simple',
-        'D': 'Complex',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'Choose antonym of "early".',
-        'A': 'Soon',
-        'B': 'Late',
-        'C': 'Quick',
-        'D': 'Fast',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'Choose synonym of "angry".',
-        'A': 'Calm',
-        'B': 'Happy',
-        'C': 'Furious',
-        'D': 'Kind',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'Choose synonym of "clean".',
-        'A': 'Dirty',
-        'B': 'Neat',
-        'C': 'Messy',
-        'D': 'Rough',
-        'correctAns': 'B'
-      },
-      {
-        'question': 'Choose antonym of "strong".',
-        'A': 'Powerful',
-        'B': 'Brave',
-        'C': 'Weak',
-        'D': 'Healthy',
-        'correctAns': 'C'
-      },
-      {
-        'question': 'Choose synonym of "smart".',
-        'A': 'Lazy',
-        'B': 'Clever',
-        'C': 'Slow',
-        'D': 'Dull',
-        'correctAns': 'B'
-      }
-    ]
-  }
-],
-
+        {
+          'title': 'Vocabulary I',
+          'timer': 60,
+          'lessonNo': '1',
+          'paperId': 'eng_paper_1',
+          'attemptedUsers': [],
+          'questions': [
+            {
+              'question': 'Choose synonym of "happy".',
+              'A': 'Sad',
+              'B': 'Angry',
+              'C': 'Joyful',
+              'D': 'Tired',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'Choose synonym of "big".',
+              'A': 'Small',
+              'B': 'Tiny',
+              'C': 'Large',
+              'D': 'Short',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'Choose synonym of "fast".',
+              'A': 'Quick',
+              'B': 'Slow',
+              'C': 'Late',
+              'D': 'Weak',
+              'correctAns': 'A'
+            },
+            {
+              'question': 'Choose antonym of "hot".',
+              'A': 'Warm',
+              'B': 'Cold',
+              'C': 'Boiling',
+              'D': 'Dry',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'Choose synonym of "easy".',
+              'A': 'Hard',
+              'B': 'Difficult',
+              'C': 'Simple',
+              'D': 'Complex',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'Choose antonym of "early".',
+              'A': 'Soon',
+              'B': 'Late',
+              'C': 'Quick',
+              'D': 'Fast',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'Choose synonym of "angry".',
+              'A': 'Calm',
+              'B': 'Happy',
+              'C': 'Furious',
+              'D': 'Kind',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'Choose synonym of "clean".',
+              'A': 'Dirty',
+              'B': 'Neat',
+              'C': 'Messy',
+              'D': 'Rough',
+              'correctAns': 'B'
+            },
+            {
+              'question': 'Choose antonym of "strong".',
+              'A': 'Powerful',
+              'B': 'Brave',
+              'C': 'Weak',
+              'D': 'Healthy',
+              'correctAns': 'C'
+            },
+            {
+              'question': 'Choose synonym of "smart".',
+              'A': 'Lazy',
+              'B': 'Clever',
+              'C': 'Slow',
+              'D': 'Dull',
+              'correctAns': 'B'
+            }
+          ]
+        }
+      ],
       'Science': [
         {
           'title': 'Basic Biology',
@@ -224,7 +362,8 @@ class FirestoreSeed {
               'correctAns': 'B'
             },
             {
-              'question': 'Humans need air to breathe. Which gas is most important?',
+              'question':
+                  'Humans need air to breathe. Which gas is most important?',
               'A': 'Oxygen',
               'B': 'Carbon dioxide',
               'C': 'Nitrogen',
@@ -280,7 +419,8 @@ class FirestoreSeed {
               'correctAns': 'C'
             },
             {
-              'question': 'Which part of the plant is usually green and makes food?',
+              'question':
+                  'Which part of the plant is usually green and makes food?',
               'A': 'Roots',
               'B': 'Leaves',
               'C': 'Stem',
@@ -290,7 +430,6 @@ class FirestoreSeed {
           ]
         }
       ],
-
       'Chemistry': [
         {
           'title': 'Basic Chemistry',
@@ -340,7 +479,8 @@ class FirestoreSeed {
               'correctAns': 'B'
             },
             {
-              'question': 'Salt used in food is mainly made of which two elements?',
+              'question':
+                  'Salt used in food is mainly made of which two elements?',
               'A': 'Sodium and chlorine',
               'B': 'Carbon and oxygen',
               'C': 'Hydrogen and nitrogen',
@@ -392,7 +532,8 @@ class FirestoreSeed {
       final papersCol = subjectDoc.collection('papers');
 
       for (final paper in papers) {
-        final paperId = paper['paperId'] as String? ?? firestoreIdFromTitle(paper['title']);
+        final paperId =
+            paper['paperId'] as String? ?? firestoreIdFromTitle(paper['title']);
         await papersCol.doc(paperId).set(paper);
       }
     }
@@ -440,6 +581,9 @@ class FirestoreSeed {
 
   static String firestoreIdFromTitle(Object? title) {
     if (title == null) return DateTime.now().millisecondsSinceEpoch.toString();
-    return title.toString().toLowerCase().replaceAll(RegExp(r"[^a-z0-9]+"), '_');
+    return title
+        .toString()
+        .toLowerCase()
+        .replaceAll(RegExp(r"[^a-z0-9]+"), '_');
   }
 }
